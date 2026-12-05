@@ -1,0 +1,558 @@
+@font-face {
+  font-family: Inter;
+  src: url(vendor/inter/inter.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --ink: #000;
+  --paper: #fff;
+  --soft: #e4e4e4;
+  --mid: #bdbdbd;
+  --mute: #6b6b6b;
+  --stage: #f2f2f2;
+  /* Borders, and the borders of disabled controls */
+  --line: #000;
+  --line-off: #bdbdbd;
+  /* Checkboxes and radios, whose state only their box shows, so it keeps 3:1 contrast */
+  --box: #000;
+  --b: 2px solid var(--line);
+  /* Type scale: the wordmark, section heads, body and control labels, secondary text */
+  --fs-title: 18px;
+  --fs-head: 15px;
+  --fs-body: 14px;
+  --fs-small: 12px;
+  /* Spacing scale, for every padding and gap */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --p: var(--s4);
+  /* Buttons, inputs and selects; rows of controls */
+  --control: 32px;
+  --row: 36px;
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.2 4.8 9 10 3' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z'/%3E%3C/svg%3E");
+  /* The caret of a disabled select, in --mute */
+  --caret-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%236b6b6b'/%3E%3C/svg%3E");
+  --checker: conic-gradient(#e6e6e6 25%, #fff 0 50%, #e6e6e6 0 75%, #fff 0) 0 0 / 12px 12px;
+  /* How strongly Touch up shows removed parts. Fainter in dark, where a removed white background
+     would otherwise lift the whole stage to grey. */
+  --ghost: .35;
+  /* The Brightness bar while it's off: faint, but still dark to light */
+  --ramp-off: linear-gradient(90deg, var(--mid), var(--paper));
+  /* Hovered or pressed inverted controls, Done and Download: a step from ink towards paper */
+  --ink-hover: color-mix(in srgb, var(--ink) 85%, var(--paper));
+  color-scheme: light;
+}
+/* theme.js sets data-theme from the toggle, or else the system's preference. */
+:root[data-theme=dark] {
+  --ink: #f0f0f0;
+  --paper: #121212;
+  --soft: #2c2c2c;
+  --mid: #5c5c5c;
+  --mute: #9e9e9e;
+  --stage: #1c1c1c;
+  --line: #3a3a3a;
+  --line-off: #303030;
+  --box: #808080;
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.2 4.8 9 10 3' fill='none' stroke='%23121212' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23f0f0f0'/%3E%3C/svg%3E");
+  --caret-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%239e9e9e'/%3E%3C/svg%3E");
+  --checker: conic-gradient(#2a2a2a 25%, #1e1e1e 0 50%, #2a2a2a 0 75%, #1e1e1e 0) 0 0 / 12px 12px;
+  --ghost: .25;
+  --ramp-off: linear-gradient(90deg, var(--paper), var(--mid));
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; }
+/* Hidden while saved work is restored; see theme.js. */
+[data-restoring] main { visibility: hidden; }
+html, body { height: 100%; }
+body {
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 1fr;
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--fs-body)/1.4 Inter, system-ui, sans-serif;
+  font-feature-settings: "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+h2 { font-size: var(--fs-head); font-weight: 650; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+button:disabled { cursor: default; }
+/* The browser's tap flash is a blue wash at odds with the black and white UI; .btn:active replaces it. */
+html { -webkit-tap-highlight-color: transparent; }
+.btn:active:not(:disabled) { background: var(--soft); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+/* Numbers that change while a slider moves keep their width. Text keeps proportional figures, and
+   Inter's tabular hyphen, wider than its usual one, stays out of words like Auto-fit. */
+.fix .val, .q .v, td, #dl-size { font-variant-numeric: tabular-nums; }
+.vh {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Brand, and the trust badge and links above the sidebar */
+.brand { font-size: var(--fs-title); line-height: 24px; font-weight: 400; letter-spacing: -.02em; white-space: nowrap; }
+.brand b { font-weight: 750; }
+.logo {
+  display: inline-block; vertical-align: top; margin-right: var(--s2);
+  width: 24px; height: 24px; border: var(--b);
+  background: conic-gradient(var(--ink) 25%, var(--paper) 0 50%, var(--ink) 0 75%, var(--paper) 0) 0 0 / 10px 10px;
+}
+/* As tall as the workspace's first row, so the two line up. */
+.meta {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3);
+  min-height: calc(var(--s3) + var(--control)); padding: var(--s3) var(--p) 0; border-left: var(--b);
+}
+.trust {
+  display: inline-flex; align-items: center; gap: var(--s2); height: 24px; white-space: nowrap;
+  border: var(--b); padding: 0 var(--s2); font-size: var(--fs-small); font-weight: 600;
+}
+.trust svg { flex: none; fill: currentColor; }
+/* No wider apart than this, or the links wrap below the badge in the narrowest sidebar. */
+.meta nav { display: flex; gap: var(--s3); }
+.link { color: inherit; text-decoration: none; font-weight: 500; }
+.link:hover { text-decoration: underline; }
+.link.icon { display: inline-flex; align-items: center; }
+.link.icon svg { fill: currentColor; }
+
+/* Columns: the crop and preview strip fill the window; Fixes and Export fit in a sidebar. */
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 34vw, 440px);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+.work, .side, main section { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; min-height: 0; }
+.work { grid-column: 1; grid-row: 1 / span 2; padding: var(--s3) var(--p); }
+.crop-pane { flex: 1; }
+.side { padding: var(--s3) var(--p) 0; border-left: var(--b); overflow-y: auto; }
+.side > section { flex: none; }
+.side > section + section { margin-top: var(--s4); }
+.head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3); min-height: var(--control); }
+/* The brand, and New image beside it: opening a file belongs to the whole page, not the crop tools. */
+.lead { display: flex; align-items: center; gap: var(--s4); min-height: var(--control); }
+#replace { gap: var(--s2); }
+#replace svg { flex: none; stroke: currentColor; stroke-width: 2px; }
+body:has(.stage[data-empty]) #replace { display: none; }
+/* Before the first image, what can't act on one yet stays out of the way: the crop's tools keep
+   their place beside the brand, and the previews give their room to the stage. */
+body:has(.stage[data-empty]) .crop-pane .tools { visibility: hidden; }
+body:has(.stage[data-empty]) .strip { display: none; }
+
+/* Shared controls */
+.tools { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); align-items: center; }
+.cbx { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 550; white-space: nowrap; cursor: pointer; }
+input[type=checkbox] {
+  appearance: none; width: 18px; height: 18px; flex: none;
+  border: 2px solid var(--box); background: var(--paper); cursor: pointer;
+}
+input[type=checkbox]:checked { border-color: var(--ink); background: var(--ink) var(--check) center / 12px no-repeat; }
+input[type=checkbox]:disabled { border-color: var(--line-off); background-color: var(--paper); background-image: none; cursor: default; }
+.btn {
+  border: var(--b); min-height: var(--control); padding: 0 var(--s3); font-weight: 600; background: var(--paper);
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+}
+
+input[type=range] {
+  -webkit-appearance: none; appearance: none; display: block;
+  width: 100%; height: 18px; background: none; cursor: pointer; min-width: 0;
+}
+input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--ink); }
+input[type=range]::-moz-range-track { height: 2px; background: var(--ink); }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 10px; height: 16px; margin-top: -7px; background: var(--ink); border: 0;
+}
+input[type=range]::-moz-range-thumb { width: 10px; height: 16px; background: var(--ink); border: 0; border-radius: 0; }
+input[type=range]:disabled { cursor: default; }
+input[type=range]:disabled::-webkit-slider-runnable-track { background: var(--mid); }
+input[type=range]:disabled::-moz-range-track { background: var(--mid); }
+input[type=range]:disabled::-webkit-slider-thumb { background: var(--paper); border: 2px solid var(--line-off); }
+input[type=range]:disabled::-moz-range-thumb { background: var(--paper); border: 2px solid var(--line-off); box-sizing: border-box; }
+
+/* Crop */
+.stage {
+  position: relative; flex: 1 1 0; min-height: 150px;
+  border: var(--b); overflow: hidden; background: var(--stage);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.stage[data-empty] { border-style: dashed; }
+/* While a file is dragged anywhere over the page */
+.stage.drag::after {
+  content: "Drop to open"; position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+  background: var(--stage); outline: 2px dashed var(--ink); outline-offset: calc(-1 * var(--s3));
+  font-size: var(--fs-title); font-weight: 650; pointer-events: none;
+}
+.empty {
+  position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
+  justify-content: center; gap: var(--s1); padding: var(--s4);
+  text-align: center; color: var(--mute); cursor: pointer;
+}
+.btn.cta { min-height: 44px; margin-bottom: var(--s2); padding: 0 var(--s5); font-size: var(--fs-head); }
+.stage[data-empty] .empty { display: flex; }
+.stage[data-empty] .imgbox, .stage[data-empty] .crop { display: none; }
+.imgbox { position: absolute; overflow: hidden; background: var(--checker); }
+.imgbox .src { display: block; width: 100%; height: 100%; }
+.imgbox .view { position: absolute; background: var(--checker); }
+.shade { position: absolute; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55); }
+.crop {
+  position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 2px #000; cursor: move;
+  touch-action: none; container-type: size;
+  /* Each side and corner can be grabbed within --grab of it outside the box, and as far inside as
+     leaves the middle half of a small box free to move it. */
+  --grab: 12px; --in: min(var(--grab), 25%);
+  background:
+    linear-gradient(90deg, transparent calc(100% / 3 - .5px), rgba(255, 255, 255, .45) 0 calc(100% / 3 + .5px), transparent 0 calc(200% / 3 - .5px), rgba(255, 255, 255, .45) 0 calc(200% / 3 + .5px), transparent 0),
+    linear-gradient(transparent calc(100% / 3 - .5px), rgba(255, 255, 255, .45) 0 calc(100% / 3 + .5px), transparent 0 calc(200% / 3 - .5px), rgba(255, 255, 255, .45) 0 calc(200% / 3 + .5px), transparent 0);
+}
+.crop:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 2px #000, 0 0 0 7px #000; }
+@media (pointer: coarse) { .crop { --grab: 22px; } }
+.hd {
+  position: absolute; width: calc(var(--grab) + var(--in)); height: calc(var(--grab) + var(--in));
+  --out: calc(-1 * var(--grab)); --at: calc(var(--grab) - 6px);
+}
+.hd[data-handle=t], .hd[data-handle=b] { width: auto; left: var(--in); right: var(--in); cursor: ns-resize; }
+.hd[data-handle=l], .hd[data-handle=r] { height: auto; top: var(--in); bottom: var(--in); cursor: ew-resize; }
+.hd[data-handle=tl], .hd[data-handle=br] { cursor: nwse-resize; }
+.hd[data-handle=tr], .hd[data-handle=bl] { cursor: nesw-resize; }
+.hd[data-handle^=t] { top: var(--out); }
+.hd[data-handle^=b] { bottom: var(--out); }
+.hd[data-handle$=l] { left: var(--out); }
+.hd[data-handle$=r] { right: var(--out); }
+/* The crop box and its handles sit on the image, so they keep their colours in either theme. */
+.hd::after {
+  content: ""; position: absolute; width: 10px; height: 10px; box-sizing: border-box;
+  background: #fff; border: 2px solid #000; pointer-events: none;
+}
+.hd[data-handle^=t]::after { top: var(--at); }
+.hd[data-handle^=b]::after { bottom: var(--at); }
+.hd[data-handle$=l]::after { left: var(--at); }
+.hd[data-handle$=r]::after { right: var(--at); }
+.hd[data-handle=t]::after, .hd[data-handle=b]::after { left: calc(50% - 5px); }
+.hd[data-handle=l]::after, .hd[data-handle=r]::after { top: calc(50% - 5px); }
+/* Side handles would crowd the corners' on a small box; the sides can still be dragged. */
+@container (max-width: 60px) { .hd:is([data-handle=t], [data-handle=r], [data-handle=b], [data-handle=l])::after { display: none; } }
+/* Holds one line even when empty, so a message appearing doesn't shift the layout. */
+.note { min-height: 20px; margin-top: calc(-1 * var(--s1)); line-height: 20px; font-weight: 550; }
+.note .link { font-weight: 650; text-decoration: underline; }
+.bar {
+  position: absolute; left: 0; top: 0; width: 100%; height: 4px;
+  appearance: none; border: 0; background: var(--soft); color: var(--ink);
+}
+.bar::-webkit-progress-bar { background: var(--soft); }
+.bar::-webkit-progress-value { background: var(--ink); }
+.bar::-moz-progress-bar { background: var(--ink); }
+.bar:indeterminate {
+  background: linear-gradient(90deg, var(--soft) 40%, var(--ink) 0 60%, var(--soft) 0) 0 0 / 250% 100%;
+  animation: bar 1.2s linear infinite;
+}
+.bar:indeterminate::-webkit-progress-bar { background: transparent; }
+.bar:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes bar { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .bar:indeterminate { animation: none; background-position: 50% 0; } }
+/* In Touch up the tool's own cursor replaces the pointer, and the grid and handles, which do nothing
+   there, give way. */
+.stage.touch .crop { cursor: none; background: none; }
+.stage.touch .hd { display: none; }
+/* The Touch up cursors, with a plus where they would restore and a minus where they would remove.
+   The Brush is a ring, solid where a drag would fill and dashed where it would cut; the Area tool is
+   a crosshair, its sign beside it. Black with a white halo shows on any image; over the
+   checkerboard they take the theme's colours, which contrast with it. */
+.brush { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+.brush svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.brush .o, .brush .i { fill: none; stroke: #fff; stroke-width: 4px; }
+.brush .i { stroke: #000; stroke-width: 2px; }
+.brush.clear .o { stroke: var(--paper); }
+.brush.clear .i { stroke: var(--ink); }
+.brush.clear circle { stroke-dasharray: 4px 3px; }
+.brush .g, .brush .x { overflow: visible; }
+.brush:not(.minus, .plus) .g, .brush:not(.plus) .v { display: none; }
+.brush.area circle, .brush:not(.area) .x { display: none; }
+.brush.area .g g { transform: translate(13px, 13px); }
+/* Removed parts show the source faintly in Touch up, so it's clear what the Brush can bring back:
+   between the source and the view, whose removed pixels are clear, the checkerboard covers all but
+   --ghost of the source. Its squares keep their size on screen as the view zooms. */
+.stage.touch .view { background: none; }
+.stage.touch .shade::before {
+  content: ""; position: absolute; inset: 0; opacity: calc(1 - var(--ghost));
+  background: var(--checker); background-size: calc(12px / var(--zoom, 1)) calc(12px / var(--zoom, 1));
+}
+/* Zoomed in, a view pixel large enough to aim at shows as a square. */
+.imgbox .px { image-rendering: pixelated; }
+/* Zoomed in, a press beside the crop, or any with Space held, pans, and fingers can't scroll the page. */
+.stage.touch.zoomed { touch-action: none; cursor: grab; }
+.stage.grab, .stage.grab .crop { cursor: grab; }
+.stage.panning, .stage.panning .crop { cursor: grabbing; }
+@media (prefers-reduced-motion: no-preference) {
+  .stage.glide .imgbox { transition: transform .2s ease-out; }
+  .stage.glide .crop { transition: .2s ease-out; transition-property: left, top, width, height; }
+}
+/* The zoom, in a corner of the stage while zoomed in; pressing it fits the view again. */
+.zoom {
+  position: absolute; right: var(--s2); bottom: var(--s2); z-index: 2;
+  min-height: 28px; padding: 0 var(--s2); font-size: var(--fs-small); font-variant-numeric: tabular-nums;
+}
+.btn.on, .btn.cta { background: var(--ink); color: var(--paper); }
+/* The Touch up tools and Brush sizes, as segmented switches with the chosen one inverted */
+.seg, .sizes { display: flex; }
+:is(.seg, .sizes) label {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: var(--control);
+  height: var(--control); border: var(--b); background: var(--paper); cursor: pointer;
+}
+:is(.seg, .sizes) label + label { margin-left: -2px; }
+:is(.seg, .sizes) input { position: absolute; opacity: 0; pointer-events: none; }
+:is(.seg, .sizes) label:has(:checked) { background: var(--ink); color: var(--paper); }
+:is(.seg, .sizes) label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; z-index: 1; }
+.seg label:has(:disabled) { color: var(--mute); border-color: var(--line-off); background: var(--paper); cursor: default; }
+/* Tools show names where there's room, icons where there isn't; sizes, a dot of each size. */
+.seg label { padding: 0 var(--s3); font-weight: 600; }
+.seg svg { display: none; fill: none; stroke: currentColor; stroke-width: 2px; }
+.sizes span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.sizes label:nth-child(2) span { width: 10px; height: 10px; }
+.sizes label:nth-child(3) span { width: 16px; height: 16px; }
+.btn:disabled { color: var(--mute); border-color: var(--line-off); }
+.btn.on:active, .btn.cta:active, .dl:active:enabled { background: var(--ink-hover); }
+@media (hover: hover) {
+  .btn:hover:not(:disabled), :is(.seg, .sizes) label:hover:not(:has(:checked, :disabled)) { background: var(--soft); }
+  select.input:hover:enabled { background-color: var(--soft); }
+  .btn.on:hover, .btn.cta:hover, .dl:hover:enabled { background: var(--ink-hover); }
+  .link.icon:hover { color: var(--mute); }
+}
+
+/* Fixes */
+.fixes { border-top: var(--b); flex: none; container-type: inline-size; }
+.fix {
+  display: grid; grid-template-columns: 18px 140px minmax(0, 1fr) 70px;
+  gap: var(--s2); align-items: center; height: var(--row); border-bottom: 1px solid var(--soft);
+}
+.fix .name { font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.fix .val, .q .v { text-align: right; font-size: var(--fs-small); font-weight: 550; }
+/* The values can be typed over; they look like text until pointed at or focused. */
+.fix .val, .q .v {
+  width: calc(100% + 8px); min-width: 0; padding: 2px 4px; margin: 0 -4px; border: 0; border-radius: 2px;
+  background: none; color: inherit; font-family: inherit; cursor: text;
+}
+.fix .val:disabled, .q .v:disabled { cursor: default; }
+.fix .val:focus { outline-offset: 0; }
+@media (hover: hover) {
+  .fix .val:hover:enabled, .q .v:hover:enabled { background: var(--soft); }
+}
+.fix.off .name, .fix.off .val { color: var(--mute); font-weight: 450; }
+.fix.na .name { cursor: default; }
+/* Remove background takes two lines: what the image is beside its name, then the slider in line
+   with the others'. */
+.fix[data-fix=knockout] { grid-template-rows: auto auto; height: auto; padding: var(--s2) 0; }
+#method { grid-column: 3 / 5; }
+#method label { flex: 1; }
+.fix[data-fix=knockout] input[type=range] { grid-area: 2 / 3; }
+.fix[data-fix=knockout] .val { grid-area: 2 / 4; }
+/* Off, the kind stays marked but not lit; choosing one turns removal on. */
+.fix.off #method label:has(:checked:enabled) { background: var(--soft); color: var(--ink); }
+
+/* Tone: three range inputs layered on one Levels track. The bar spans the same width as the other
+   sliders' tracks. */
+/* --thumb is the handle width, which main.js uses to place the midtone input between the others. */
+.levels { position: relative; height: 18px; min-width: 0; --thumb: 10px; }
+.levels::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 10px; box-sizing: border-box;
+  border: var(--b); background: linear-gradient(90deg, #000, #fff);
+}
+.levels input[type=range] { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
+/* Between the end handles in the tab order, but drawn over them where they meet. */
+#tone-mid { z-index: 1; }
+.levels { touch-action: pan-y; }
+.fix:not(.off) .levels { cursor: pointer; }
+.levels input[type=range]::-webkit-slider-runnable-track { background: none; }
+.levels input[type=range]::-moz-range-track { background: none; }
+.levels input[type=range]::-webkit-slider-thumb {
+  pointer-events: auto; height: 18px; margin-top: -8px; border: var(--b); box-sizing: border-box; background: var(--paper);
+}
+.levels input[type=range]::-moz-range-thumb {
+  pointer-events: auto; height: 18px; border: var(--b); box-sizing: border-box; background: var(--paper);
+}
+/* Each handle shows the lightness it sets, in either theme. */
+#tone-black:enabled::-webkit-slider-thumb { background: #000; }
+#tone-black:enabled::-moz-range-thumb { background: #000; }
+#tone-mid:enabled::-webkit-slider-thumb { background: #888; }
+#tone-mid:enabled::-moz-range-thumb { background: #888; }
+#tone-white:enabled::-webkit-slider-thumb { background: #fff; }
+#tone-white:enabled::-moz-range-thumb { background: #fff; }
+.fix.off .levels::before { border-color: var(--line-off); background: var(--ramp-off); }
+.levels input[type=range]:disabled::-webkit-slider-thumb { background: var(--paper); border-color: var(--line-off); }
+.levels input[type=range]:disabled::-moz-range-thumb { background: var(--paper); border-color: var(--line-off); }
+
+/* Preview: emoji are always drawn at their true size; only the space around them flexes. */
+.themes { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.theme {
+  border: var(--b); display: grid; grid-template-columns: 34px 1fr; flex: 1 1 280px;
+  background: var(--t-background);
+}
+.theme .lab {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--fs-small); font-weight: 600; border-left: var(--b); background: var(--paper); color: var(--ink);
+}
+.theme .body {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: var(--s2) var(--s4); min-width: 0; overflow: hidden;
+}
+.alone { display: flex; align-items: flex-end; gap: var(--s5); }
+.alone figure {
+  display: grid; grid-template-rows: 48px auto; justify-items: center; align-items: end;
+  gap: var(--s1); font-size: var(--fs-small); line-height: 14px; color: var(--t-muted);
+}
+.alone img { flex: none; }
+img.e:not([src]) { visibility: hidden; }
+
+/* Export */
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.field { display: grid; gap: var(--s1); align-content: end; }
+.k { font-size: var(--fs-small); color: var(--mute); }
+.input {
+  border: var(--b); height: var(--control); padding: 0 var(--s3); font-weight: 550; min-width: 0; background: var(--paper);
+}
+.name { display: flex; align-items: center; position: relative; cursor: text; overflow: hidden; }
+.name:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.name input { border: 0; outline: 0; padding: 0; font-weight: 550; min-width: 2ch; max-width: 100%; background: none; }
+.name .measure { position: absolute; visibility: hidden; white-space: pre; font-weight: 550; }
+.aff { color: var(--mute); font-weight: 450; flex: none; }
+select.input {
+  appearance: none; width: 100%; cursor: pointer;
+  background: var(--paper) var(--caret) right var(--s3) center / 10px 6px no-repeat; padding-right: 32px;
+}
+select.input:disabled { color: var(--mute); border-color: var(--line-off); background-image: var(--caret-off); cursor: default; }
+table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
+th { font-weight: 450; color: var(--mute); text-align: right; padding: 0 0 var(--s1); border-bottom: var(--b); }
+th:first-child, td:first-child { text-align: left; }
+td { height: var(--row); border-bottom: 1px solid var(--soft); text-align: right; white-space: nowrap; }
+td + td, th + th { padding-left: var(--s2); }
+/* Wide enough for any size, so the columns don't shift as the size changes. */
+th:nth-child(3) { width: 72px; }
+td.wrap { white-space: normal; }
+.fmt { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 650; font-size: var(--fs-body); cursor: pointer; }
+td.sz { font-weight: 650; font-size: var(--fs-body); }
+td.loading { color: var(--mute); font-weight: 450; }
+input[type=radio] {
+  appearance: none; width: 18px; height: 18px; flex: none;
+  border: 2px solid var(--box); border-radius: 50%; background: var(--paper); cursor: pointer;
+}
+input[type=radio]:checked { border-color: var(--ink); background: radial-gradient(var(--ink) 0 4px, var(--paper) 5px); }
+.summary { font-size: var(--fs-small); margin-top: var(--s2); min-height: 17px; }
+.q { display: grid; grid-template-columns: 48px 1fr 28px; gap: var(--s2); align-items: center; height: var(--row); }
+/* Stuck to the bottom of the sidebar, so Download stays in view if the sidebar ever has to scroll. */
+.actions {
+  position: sticky; bottom: 0; z-index: 2; display: flex; gap: var(--s2);
+  margin: auto calc(-1 * var(--p)) 0; padding: var(--s3) var(--p);
+  background: var(--paper); border-top: var(--b);
+}
+.actions .dl { flex: 1; min-width: 0; }
+/* The emoji as a thumbnail, then Download over the file's size and name */
+.dl {
+  background: var(--ink); color: var(--paper); min-height: 48px; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  align-items: center; padding: var(--s1) var(--s4) var(--s1) var(--s2);
+  font-weight: 650; font-size: var(--fs-head); line-height: 20px; text-align: left;
+}
+.dl img { grid-row: span 2; width: 32px; height: 32px; margin-right: var(--s3); background: var(--checker); background-size: 8px 8px; }
+.dl img:not([src]) { visibility: hidden; }
+.dl > span, .dl small { grid-column: 2; }
+.dl:disabled { background: var(--mid); }
+/* Before the first image there is no thumbnail or size to make room for. Once there is one, the
+   thumbnail keeps its place, empty, while a new image's emoji renders. */
+body:has(.stage[data-empty]) .dl { padding-left: var(--s4); }
+body:has(.stage[data-empty]) .dl :is(img, small) { display: none; }
+/* Holds its line while empty, so Download doesn't move when the size appears. */
+.dl small { display: flex; min-width: 0; min-height: 16px; font-weight: 450; font-size: var(--fs-small); line-height: 16px; color: var(--mid); white-space: nowrap; }
+.dl:disabled small { color: var(--paper); }
+#dl-name { overflow: hidden; text-overflow: ellipsis; }
+#dl-size:not(:empty)::after { content: " · "; white-space: pre; }
+
+/* Help */
+dialog {
+  margin: auto; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
+  border: var(--b); padding: var(--s5); background: var(--paper); color: var(--ink);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .55); }
+dialog > * + * { margin-top: var(--s4); }
+dialog p { line-height: 1.5; }
+dialog dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--s2) var(--s4); }
+dialog dt { font-weight: 600; }
+.fine { font-size: var(--fs-small); color: var(--mute); }
+.fine a { color: inherit; }
+
+/* Small or short windows: one column that scrolls, the badge and links at its end. Two columns
+   need room for the sidebar and both previews side by side beside it. */
+@media (max-width: 983px), (max-height: 599px) {
+  body { height: auto; min-height: 100%; overflow: auto; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-content: start; }
+  .work { grid-column: auto; grid-row: auto; }
+  .meta { order: 1; min-height: 0; padding: var(--s3) var(--p); border-left: 0; border-top: var(--b); }
+  .side { overflow: visible; border-left: 0; border-top: var(--b); padding-bottom: var(--p); }
+  /* Short enough to leave room to scroll past it, since dragging on it moves the crop. Full width
+     even when that is cut short, which Firefox would otherwise narrow it to keep its shape. */
+  .stage { flex: none; width: 100%; aspect-ratio: 4 / 3; max-height: 65svh; }
+  /* With an image, the stage takes up the slack so the first screen ends with the Fixes heading
+     in full (56px with the space around it) just above Download, which would otherwise cut
+     through it at some heights. */
+  body:not(:has(.stage[data-empty])) .work { min-height: calc(100svh - var(--bar) - 56px); }
+  .stage:not([data-empty]) { flex: 1 1 0; aspect-ratio: auto; min-height: 160px; }
+  /* Too short for both: the heading starts below Download instead. */
+  @media (max-height: 640px) { body:not(:has(.stage[data-empty])) .work { min-height: calc(100svh - var(--bar)); } }
+  body:has(.stage[data-empty]) .side { display: none; }
+  /* Download stays in reach at the bottom of the screen instead of at the end of a long page. */
+  :root { --bar: calc(74px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: var(--bar); }
+  html { scroll-padding-bottom: var(--bar); }
+  .actions {
+    position: fixed; left: 0; right: 0; margin: 0;
+    padding: var(--s3) var(--p) calc(var(--s3) + env(safe-area-inset-bottom));
+  }
+  body:has(.stage[data-empty]) .actions { display: none; }
+}
+@media (max-height: 480px) {
+  :root { --bar: calc(62px + env(safe-area-inset-bottom)); }
+  .actions { padding-top: var(--s2); padding-bottom: calc(var(--s2) + env(safe-area-inset-bottom)); }
+  .actions .dl { min-height: 44px; }
+}
+
+/* Fingers need bigger targets than a mouse. */
+@media (pointer: coarse) {
+  input[type=range] { height: 36px; }
+  input[type=range]::-webkit-slider-thumb { width: 18px; height: 28px; margin-top: -13px; }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 28px; }
+  .levels { height: 36px; --thumb: 18px; }
+  .levels::before { top: 13px; }
+  .levels input[type=range]::-webkit-slider-thumb { height: 32px; margin-top: -15px; }
+  .levels input[type=range]::-moz-range-thumb { height: 32px; }
+  .btn { min-height: 36px; }
+  .crop-pane .head .btn, .crop-pane .cbx, .lead { min-height: 44px; }
+  /* Touch screens seldom drop or paste a file; Open image is the way in there. */
+  .empty .drop { display: none; }
+  :is(.seg, .sizes) label { min-width: 44px; height: 44px; }
+  .meta .link { padding: var(--s3) 0; }
+  /* Wider than its 16px icon, without moving the links beside it */
+  .meta .link.icon { padding: var(--s3) var(--s2); margin: 0 calc(-1 * var(--s2)); }
+  .fix { height: auto; min-height: var(--row); }
+}
+/* Too narrow for Touch up's tools beside the brand: the brand and New image keep a row of their own,
+   so the crop tools don't move up beside the brand when New image hides. */
+@media (max-width: 640px) {
+  .lead { flex: 1 0 100%; justify-content: space-between; }
+  body:has(.stage[data-empty]) .crop-pane .tools { display: none; }
+}
+@media (max-width: 480px) {
+  .tools { gap: var(--s2) var(--s3); }
+  /* Touch up's tools, Brush sizes, Undo and Done stay on one row of a phone, even with 44px targets. */
+  .crop-pane .tools { column-gap: var(--s2); }
+  .crop-pane .tools .btn { padding: 0 var(--s2); }
+  #tool label { padding: 0; }
+  #tool svg { display: block; }
+  #tool span { display: none; }
+}

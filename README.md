@@ -1,0 +1,3 @@
+# Squint
+
+Squint turns any image into an emoji that reads well at chat size. It crops, removes the background (a flood fill for drawings, an on-device segmentation model for photos), sharpens, previews the result at real size on dark and light themes, and exports PNG or AVIF within Discord, Slack and Twitch limits, all in the browser, so images never leave your device. Use it at [sagelyone.github.io/squint](https://sagelyone.github.io/squint/), or serve this folder over HTTP; there is no build step, and `npm test` runs the tests. Licensed under the [GPL-3.0-or-later](LICENSE); bundled files in `vendor/` keep their own licences.

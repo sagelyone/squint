@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self'; font-src 'self'">
+<title>Squint by Sage</title>
+<meta name="description" content="Turn an image into an emoji that reads well at chat size. Images are processed locally, not uploaded.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="vendor/inter/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="src/theme.js"></script>
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+
+<main>
+  <div class="meta">
+    <span class="trust"><svg width="11" height="13" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="7" width="12" height="8"/><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Images stay on your device</span>
+    <nav>
+      <button type="button" class="link icon" id="theme" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z"/></svg></button>
+      <button type="button" class="link" id="help-open">Help</button>
+      <a class="link" href="https://github.com/sagelyone/squint" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+
+  <div class="work">
+    <section class="crop-pane" aria-labelledby="crop-title">
+      <div class="head">
+        <div class="lead">
+          <h1 class="brand"><span class="logo" aria-hidden="true"></span><b>Squint</b> by Sage</h1>
+          <button type="button" class="btn" id="replace" title="Open another image"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0v12M0 6h12"/></svg>New image</button>
+        </div>
+        <h2 class="vh" id="crop-title">Crop</h2>
+        <div class="tools">
+          <label class="cbx"><input type="checkbox" id="autofit" checked>Auto-fit</label>
+          <div class="seg" id="tool" role="radiogroup" aria-label="Touch up tool" hidden>
+            <label title="Area (A): click or drag over areas to remove or restore them"><input type="radio" name="tool" value="area" aria-label="Area" checked><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1v6M10 13v6M1 10h6M13 10h6"/></svg><span>Area</span></label>
+            <label title="Brush (B): drag from empty to cut, from the subject to fill"><input type="radio" name="tool" value="brush" aria-label="Brush"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/></svg><span>Brush</span></label>
+          </div>
+          <div class="sizes" id="brush" role="radiogroup" aria-label="Brush size" hidden>
+            <label title="Small brush ( [ )"><input type="radio" name="brush" value="0.03" aria-label="Small"><span></span></label>
+            <label title="Medium brush"><input type="radio" name="brush" value="0.06" aria-label="Medium" checked><span></span></label>
+            <label title="Large brush ( ] )"><input type="radio" name="brush" value="0.12" aria-label="Large"><span></span></label>
+          </div>
+          <button type="button" class="btn" id="undo" hidden disabled>Undo</button>
+          <button type="button" class="btn" id="touchup" title="Remove or bring back parts of the crop, by area or with a brush">Touch up</button>
+        </div>
+      </div>
+      <div class="stage" id="stage" data-empty>
+        <div class="empty">
+          <button type="button" class="btn cta" aria-describedby="drop-hint file-types">Open image</button>
+          <p class="drop" id="drop-hint">or drop or paste it anywhere</p>
+          <p class="k" id="file-types">PNG, JPEG, WebP, AVIF, GIF or SVG</p>
+        </div>
+        <div class="imgbox"><canvas class="src"></canvas><div class="shade"></div><canvas class="view" hidden></canvas></div>
+        <div class="crop" tabindex="0" role="application" aria-label="Crop box" aria-describedby="crop-keys">
+          <span class="hd" data-handle="t"></span><span class="hd" data-handle="r"></span><span class="hd" data-handle="b"></span><span class="hd" data-handle="l"></span>
+          <span class="hd" data-handle="tl"></span><span class="hd" data-handle="tr"></span><span class="hd" data-handle="bl"></span><span class="hd" data-handle="br"></span>
+        </div>
+        <div class="brush" hidden><svg aria-hidden="true">
+          <circle class="o" cx="50%" cy="50%" r="50%"/><circle class="i" cx="50%" cy="50%" r="50%"/>
+          <svg class="x" x="50%" y="50%"><path class="o" d="M0-11v7M0 4v7M-11 0h7M4 0h7"/><path class="i" d="M0-11v7M0 4v7M-11 0h7M4 0h7"/></svg>
+          <svg class="g" x="50%" y="50%"><g><path class="o" d="M-5 0h10"/><path class="o v" d="M0-5v10"/><path class="i" d="M-5 0h10"/><path class="i v" d="M0-5v10"/></g></svg>
+        </svg></div>
+        <button type="button" class="btn zoom" title="Fit to the stage (0)" hidden></button>
+        <progress class="bar" id="model-bar" max="100" aria-label="Photo model" hidden></progress>
+      </div>
+      <p class="note" id="note" role="status"></p>
+      <p class="vh" id="crop-keys">Drag to move, or drag a side or corner to resize. Arrow keys move by 1 pixel, with Shift by 10. Plus and minus resize by 5%.</p>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml,.svg" hidden>
+    </section>
+
+    <section class="strip" aria-labelledby="preview-title">
+      <h2 class="vh" id="preview-title">Preview</h2>
+      <div class="themes" id="themes">
+        <div class="theme" data-theme="dark">
+          <span class="lab">Dark</span>
+          <div class="body">
+            <div class="alone"></div>
+          </div>
+        </div>
+        <div class="theme" data-theme="light">
+          <span class="lab">Light</span>
+          <div class="body">
+            <div class="alone"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="side">
+    <section aria-labelledby="fixes-title">
+      <div class="head">
+        <h2 id="fixes-title">Fixes</h2>
+        <div class="tools">
+          <button type="button" class="btn" id="reset">Reset</button>
+        </div>
+      </div>
+      <div class="fixes">
+        <div class="fix" data-fix="knockout">
+          <input type="checkbox" id="knockout-on"><label class="name" for="knockout-on" title="Makes the background transparent. Higher removes more.">Remove background</label>
+          <div class="seg" id="method" role="radiogroup" aria-label="Kind of image">
+            <label title="For drawings, memes, line art and symbols: clears the flat background around them"><input type="radio" name="method" value="simple" checked>Drawing</label>
+            <label title="For photos of people, pets and things: finds the subject with a model downloaded once (about 80 MB)"><input type="radio" name="method" value="advanced">Photo</label>
+          </div>
+          <input type="range" id="knockout" min="0" max="100" step="2" value="24" aria-label="Remove background tolerance">
+          <input class="val" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="24" aria-label="Remove background value">
+        </div>
+        <div class="fix" data-fix="color">
+          <input type="checkbox" id="color-on"><label class="name" for="color-on" title="Removes a tint from the lighting, judged on the grays and whites of the subject and the photo around it. Higher corrects more.">Correct colors</label>
+          <input type="range" id="color" min="0" max="100" step="5" value="100" aria-label="Correct colors strength">
+          <input class="val" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="100" aria-label="Correct colors value">
+        </div>
+        <div class="fix" data-fix="tone">
+          <input type="checkbox" id="tone-on"><label class="name" for="tone-on" title="Levels on lightness: black point, midtone and white point.">Brightness</label>
+          <div class="levels">
+            <input type="range" id="tone-black" min="0" max="255" step="1" value="0" aria-label="Brightness black point">
+            <input type="range" id="tone-mid" min="125" max="812" step="1" value="500" aria-label="Brightness midtone" aria-valuetext="50">
+            <input type="range" id="tone-white" min="0" max="255" step="1" value="255" aria-label="Brightness white point">
+          </div>
+          <input class="val" type="text" autocomplete="off" spellcheck="false" value="0·50·100" title="Black point · midtone · white point, as lightness from 0 to 100" aria-label="Brightness black point, midtone and white point">
+        </div>
+        <div class="fix" data-fix="local">
+          <input type="checkbox" id="local-on"><label class="name" for="local-on" title="Separates shapes so they read at small sizes; stronger the more the crop is shrunk.">Structure</label>
+          <input type="range" id="local" min="0" max="100" step="5" value="30" aria-label="Structure amount">
+          <input class="val" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="30" aria-label="Structure value">
+        </div>
+        <div class="fix" data-fix="sharpen">
+          <input type="checkbox" id="sharpen-on"><label class="name" for="sharpen-on" title="Crisps fine edges; on by default when the image is soft.">Sharpness</label>
+          <input type="range" id="sharpen" min="0" max="100" step="5" value="0" aria-label="Sharpness amount">
+          <input class="val" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="0" aria-label="Sharpness value">
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="export-title">
+      <div class="head"><h2 id="export-title">Export</h2></div>
+      <div class="fields">
+        <div class="field">
+          <label class="k" for="name">Name</label>
+          <div class="input name"><span class="aff">:</span><input id="name" spellcheck="false" autocomplete="off" autocapitalize="off"><span class="aff">:</span><span class="measure" aria-hidden="true"></span></div>
+        </div>
+        <div class="field">
+          <label class="k" for="target">For</label>
+          <select class="input" id="target"></select>
+        </div>
+      </div>
+      <div>
+        <table>
+          <thead><tr><th>Format</th><th>Pixels</th><th>Size</th><th>Ratio</th></tr></thead>
+          <tbody id="formats"></tbody>
+        </table>
+        <p class="summary" id="summary"></p>
+      </div>
+      <div class="q" id="quality-row">
+        <label class="k" for="quality">Quality</label>
+        <input type="range" id="quality" min="0" max="100" step="1" value="70">
+        <input class="v" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="70" aria-label="Quality value">
+      </div>
+      <p class="vh" id="announce" aria-live="polite"></p>
+    </section>
+    <div class="actions">
+      <button type="button" class="dl" id="download" disabled><img id="out" alt=""><span>Download</span><small><span id="dl-size"></span><span id="dl-name"></span></small></button>
+      <button type="button" class="btn" id="copy" hidden>Copy image</button>
+    </div>
+  </div>
+</main>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="head"><h2 id="help-title">Help</h2><form method="dialog"><button class="btn">Close</button></form></div>
+  <p>Drop, paste or pick an image. Squint crops it and picks fixes; adjust anything, then download. Remove background clears the flat background around a Drawing, or finds the subject of a Photo with a model it downloads once.</p>
+  <dl>
+    <dt>Drag box · side or corner</dt><dd>Move · resize</dd>
+    <dt>Wheel · pinch · + −</dt><dd>Resize</dd>
+    <dt>Arrows (+ Shift)</dt><dd>Move 1 px (10 px)</dd>
+    <dt>⌘/Ctrl O · V</dt><dd>Open · paste</dd>
+    <dt>Touch&nbsp;up: A · B</dt><dd>Area · Brush tool</dd>
+    <dt>Area: click · drag</dt><dd>Toggle one · all crossed</dd>
+    <dt>Brush: drag · [ ]</dt><dd>Cut or fill · size</dd>
+    <dt>Touch&nbsp;up: wheel · + −</dt><dd>Zoom in · out</dd>
+    <dt>Space or middle drag</dt><dd>Pan; on touch, two fingers</dd>
+    <dt>0 · F</dt><dd>Zoom to fit</dd>
+    <dt>⌘/Ctrl Z · Esc</dt><dd>Undo · finish Touch&nbsp;up</dd>
+  </dl>
+  <p class="fine">Images never leave your device; the last one is kept here until you open another. Works offline after the first visit.<br>Squint by Sage · GPL-3.0-or-later · <a href="https://github.com/sagelyone/squint" target="_blank" rel="noopener">Source ↗</a></p>
+</dialog>
+</body>
+</html>

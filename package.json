@@ -1,0 +1,17 @@
+{
+  "name": "squint",
+  "private": true,
+  "description": "Turn an image into an emoji that reads well at chat size, entirely in the browser.",
+  "author": "Sage",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://sagelyone.github.io/squint/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sagelyone/squint.git"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "tsc -p ."
+  }
+}
