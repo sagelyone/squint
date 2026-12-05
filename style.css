@@ -438,6 +438,7 @@ td + td, th + th { padding-left: var(--s2); }
 th:nth-child(3) { width: 72px; }
 td.wrap { white-space: normal; }
 .fmt { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 650; font-size: var(--fs-body); cursor: pointer; }
+.fmt .kind { margin-left: calc(-1 * var(--s1)); color: var(--mute); font-weight: 450; font-size: var(--fs-small); }
 td.sz { font-weight: 650; font-size: var(--fs-body); }
 td.loading { color: var(--mute); font-weight: 450; }
 input[type=radio] {

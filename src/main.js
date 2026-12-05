@@ -1123,7 +1123,8 @@ function buildFormats() {
       savePrefs(prefs);
       render();
     });
-    label.append(radio, FORMAT_LABEL[f]);
+    const kind = Object.assign(document.createElement('span'), { className: 'kind', textContent: f === 'png' ? '(lossless)' : '(lossy)' });
+    label.append(radio, FORMAT_LABEL[f], kind);
     first.append(label);
     rows.set(f, { row, first, radio });
   }
