@@ -27,6 +27,7 @@ const MODEL_SIZE = 'about 80 MB';
 const MODEL_FAILED = 'Couldn’t load the photo model, so the Drawing cut is used. Choose Photo to try again.';
 const NO_SUBJECT = 'No clear subject found, so the background is kept.';
 const ROUGH = 'Rough cut until it’s ready.';
+const MODEL_CRASHED = 'The photo model crashed the page last time, so the Drawing cut is used. Choose Photo to try again.';
 const SAVE_DATA = `Data Saver is on, so the photo model (${MODEL_SIZE}) isn’t downloaded until you tick Remove background.`;
 /** The network connection, where the browser reports it. */
 const connection = /** @type {{ connection?: { effectiveType?: string, saveData?: boolean } }} */ (navigator).connection;
@@ -105,8 +106,22 @@ let touching = false;
 let sourceFile = null;
 /** Settings saved before a reload, waiting for their image's defaults. @type {Settings | null} */
 let restoring = null;
+/**
+ * Whether the photo model can run here. Every browser on iPhone and iPad is Safari underneath, whose
+ * tabs run out of memory starting it, crashing the page; iPads ask for desktop pages as Macs.
+ */
+const photoWorks = !/iPad|iPhone|iPod/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+/** In local storage while the photo model loads or runs, so it is still there after it crashes the page. */
+const MODEL_RUNNING = 'squint.model-running';
+/** Whether the photo model crashed the page last time, so the first image, likely the same one restored, doesn't use it. */
+let modelCrashed = !!stored(() => localStorage.getItem(MODEL_RUNNING));
+stored(() => localStorage.removeItem(MODEL_RUNNING));
 /** Waiting for the worker's replies with Touch up edits as first applied, in order. @type {((edits: Edit[]) => void)[]} */
 const editsWanted = [];
+if (!photoWorks) {
+  const photo = /** @type {HTMLElement} */ (document.querySelector('input[name=method][value=advanced]')?.parentElement);
+  photo.title = 'Photo removal needs more memory than iPhone and iPad give a page';
+}
 /** The work the image last opened replaced, while it can still be brought back. @type {Work | null} */
 let replaced = null;
 /** Whether the page is reloading, after which nothing more is rendered. */
@@ -142,6 +157,12 @@ worker.onmessage = (/** @type {MessageEvent} */ { data: msg }) => {
       transparent = msg.transparent;
       model = 'idle';
       measured = null;
+      for (const ko of [msg.fixes.knockout, restoring?.knockout]) {
+        if (ko?.method !== 'advanced' || (photoWorks && !modelCrashed)) continue;
+        ko.method = 'simple';
+        if (modelCrashed) showNote(MODEL_CRASHED, 10000);
+      }
+      modelCrashed = false;
       if (restoring) {
         useSettings(restoring);
         restoring = null;
@@ -159,6 +180,11 @@ worker.onmessage = (/** @type {MessageEvent} */ { data: msg }) => {
       break;
     case 'model':
       model = msg.state;
+      stored(() =>
+        ['loading', 'download', 'running'].includes(model)
+          ? localStorage.setItem(MODEL_RUNNING, '1')
+          : localStorage.removeItem(MODEL_RUNNING),
+      );
       modelPercent = msg.percent ?? modelPercent;
       modelBytes = msg.bytes ?? modelBytes;
       syncFixes();
@@ -550,7 +576,7 @@ function syncFixes() {
   ko.on.disabled = none || transparent;
   for (const el of ko.methods) {
     el.checked = el.value === method;
-    el.disabled = none || transparent;
+    el.disabled = none || transparent || (el.value === 'advanced' && !photoWorks);
   }
   // The slider shows the tolerance and cutoff doubled, so it runs from 0 to 100 like the others.
   const koValue = Math.round(2 * (s ? (simple ? s.knockout.tolerance : s.knockout.cutoff) : 12));
@@ -1314,6 +1340,7 @@ async function isolate() {
   try {
     await saveNow();
     sessionStorage.setItem(ISOLATING, 'tried');
+    localStorage.removeItem(MODEL_RUNNING);
     location.reload();
   } catch {
     reloading = false;
@@ -1383,7 +1410,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.ready.then((registration) => {
     if (!opening && !picked && canIsolate()) isolate();
     // Fetches the model into the service worker's cache ahead of need, on a fast connection only.
-    else if (connection?.effectiveType === '4g' && !connection.saveData) {
+    else if (photoWorks && connection?.effectiveType === '4g' && !connection.saveData) {
       idle(async () => registration.active?.postMessage({ type: 'prefetch', gpu: !!(await gpuAdapter()) }));
     }
   });
