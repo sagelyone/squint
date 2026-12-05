@@ -2,7 +2,7 @@
 // Serves Squint from cache first, so it works offline after one visit. Bump VERSION whenever any
 // file changes; the new worker installs, takes over, and the next page load uses the new files.
 
-const VERSION = 'squint-24';
+const VERSION = 'squint-25';
 // The segmentation model and its runtime are large and change rarely, so they are kept in their
 // own cache across versions. Bump MODELS when any file under these paths changes.
 const MODELS = 'squint-models-2';

@@ -1258,9 +1258,7 @@ onType(qualityField, (text) => {
 download.addEventListener('click', () => {
   const blob = exportBlob();
   if (!blob) return;
-  // A generic type, because Firefox opens image types it can display in a tab instead of
-  // saving them, despite the download attribute, when its handler for the type says so.
-  const url = URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' }));
+  const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: fileName() });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
