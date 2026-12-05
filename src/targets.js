@@ -22,7 +22,7 @@ export const TARGETS = {
     label: 'Discord emoji',
     platform: 'Discord',
     size: 128,
-    formats: ['avif', 'png'],
+    formats: ['png', 'avif'],
     limit: 256 * 1024,
     limitText: '256 KiB',
     lower: false,
